@@ -1,0 +1,181 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #0B0E14;
+    color: #E2E8F0;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #0B0E14;
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(0, 229, 255, 0.07), transparent 36%),
+      radial-gradient(circle at 88% 10%, rgba(99, 102, 241, 0.06), transparent 34%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: #FFFFFF;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  button, [role="button"] {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+}
+
+/* Tactical Battle-Royale Chamfered Surfaces & HUD Primitives (Zero Orange) */
+.tac-card {
+  position: relative;
+  background-color: #141923;
+  background-image:
+    linear-gradient(135deg, rgba(0, 229, 255, 0.36) 0 11px, transparent 11.5px),
+    linear-gradient(-45deg, rgba(148, 163, 184, 0.28) 0 11px, transparent 11.5px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.tac-card-primary {
+  position: relative;
+  background-color: #141923;
+  background-image:
+    linear-gradient(135deg, rgba(0, 229, 255, 0.72) 0 12px, transparent 12.5px),
+    linear-gradient(-45deg, rgba(56, 189, 248, 0.45) 0 12px, transparent 12.5px);
+  border: 1px solid rgba(0, 229, 255, 0.32);
+  clip-path: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
+  box-shadow: inset 0 1px 0 rgba(0, 229, 255, 0.14);
+}
+
+.tac-card-cyan {
+  position: relative;
+  background-color: #141923;
+  background-image:
+    linear-gradient(135deg, rgba(0, 229, 255, 0.65) 0 12px, transparent 12.5px),
+    linear-gradient(-45deg, rgba(99, 102, 241, 0.4) 0 12px, transparent 12.5px);
+  border: 1px solid rgba(0, 229, 255, 0.26);
+  clip-path: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
+  box-shadow: inset 0 1px 0 rgba(0, 229, 255, 0.12);
+}
+
+.tac-card-crimson {
+  position: relative;
+  background-color: #181118;
+  background-image:
+    linear-gradient(135deg, rgba(255, 42, 85, 0.8) 0 12px, transparent 12.5px),
+    linear-gradient(-45deg, rgba(255, 42, 85, 0.5) 0 12px, transparent 12.5px);
+  border: 1px solid rgba(255, 42, 85, 0.55);
+  clip-path: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
+  box-shadow: inset 0 0 24px rgba(255, 42, 85, 0.14);
+}
+
+.tac-inset {
+  background-color: #0D1119;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+.tac-btn {
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tac-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.tac-btn-primary {
+  background: linear-gradient(135deg, #00E5FF 0%, #0EA5E9 100%);
+  color: #0B0E14;
+  font-weight: 700;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 140ms ease;
+}
+
+.tac-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.tac-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.tac-btn-cyan {
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px solid rgba(0, 229, 255, 0.42);
+  color: #7DF3FF;
+  font-weight: 600;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+}
+
+.tac-btn-cyan:hover:not(:disabled) {
+  background: rgba(0, 229, 255, 0.2);
+}
+
+.tac-glow-primary {
+  filter: drop-shadow(0 0 12px rgba(0, 229, 255, 0.28));
+}
+
+.tac-glow-cyan {
+  filter: drop-shadow(0 0 12px rgba(0, 229, 255, 0.22));
+}
+
+.tac-glow-crimson {
+  filter: drop-shadow(0 0 14px rgba(255, 42, 85, 0.38));
+}
+
+.safe-top {
+  padding-top: max(env(safe-area-inset-top, 0px), 12px);
+}
+
+.safe-top-flush {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom dark tactical scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B0E14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #283347;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00E5FF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

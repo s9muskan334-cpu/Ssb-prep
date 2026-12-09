@@ -1,0 +1,10 @@
+{
+  "name": "Achiever — SSB Command",
+  "description": "Dark-themed SSB Officer Preparation suite for mobile and tablet featuring full Psych Battery timers (TAT, WAT, SRT PDF viewer, SDT), Lecturette card draw with RAM-only speech recording, and improvement analytics.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
