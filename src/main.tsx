@@ -3,3 +3,13 @@ import App from './App.tsx';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('./sw.js', { scope: './' })
+      .catch(() => {
+        // Silently ignore if service worker registration is blocked in sandboxed preview iframes
+      });
+  });
+}

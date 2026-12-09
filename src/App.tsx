@@ -13,6 +13,7 @@ import {
   unlockAudio,
 } from './utils/audio';
 import { RankBadge } from './components/RankBadge';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { PsychTab } from './components/PsychTab';
 import { LecturetteTab } from './components/LecturetteTab';
 import { AnalyticsTab } from './components/AnalyticsTab';
@@ -256,7 +257,7 @@ export default function App() {
             })}
           </nav>
 
-          {/* Right Action Cluster: Mobile Streak + Sound Toggle */}
+          {/* Right Action Cluster: Mobile Streak + PWA Install + Sound Toggle */}
           <div className="flex items-center gap-2 shrink-0">
             <div
               className="lg:hidden flex items-center gap-1 px-2.5 h-[38px] bg-[#141923] border border-slate-800 text-xs font-mono font-bold text-emerald-400 tabular-nums"
@@ -265,6 +266,8 @@ export default function App() {
               <Flame className="w-3.5 h-3.5 fill-emerald-400 text-emerald-400" />
               <span>{streakDays}d</span>
             </div>
+
+            <PWAInstallButton />
 
             <button
               type="button"
