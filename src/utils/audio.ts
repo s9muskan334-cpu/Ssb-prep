@@ -75,217 +75,213 @@ export function unlockAudio(): boolean {
   return ctx.state === 'running';
 }
 
-function playSynthTone(
+function playBrassyNote(
   ctx: AudioContext,
+  dest: AudioNode,
   startTime: number,
   frequency: number,
   duration: number,
-  gainPeak: number,
-  mainType: OscillatorType = 'sine',
-  harmonicType: OscillatorType = 'triangle',
-  harmonicRatio = 2
+  gainPeak: number
 ): void {
-  const oscMain = ctx.createOscillator();
-  const oscHarmonic = ctx.createOscillator();
-  const gainNode = ctx.createGain();
-  const harmonicGain = ctx.createGain();
+  const oscSaw = ctx.createOscillator();
+  const oscTri = ctx.createOscillator();
+  const noteGain = ctx.createGain();
+  const sawGain = ctx.createGain();
+  const triGain = ctx.createGain();
 
-  oscMain.type = mainType;
-  oscMain.frequency.setValueAtTime(frequency, startTime);
+  oscSaw.type = 'sawtooth';
+  oscSaw.frequency.setValueAtTime(frequency, startTime);
 
-  oscHarmonic.type = harmonicType;
-  oscHarmonic.frequency.setValueAtTime(frequency * harmonicRatio, startTime);
+  oscTri.type = 'triangle';
+  oscTri.frequency.setValueAtTime(frequency, startTime);
 
-  gainNode.gain.setValueAtTime(0.0001, startTime);
-  gainNode.gain.exponentialRampToValueAtTime(gainPeak, startTime + 0.012);
-  gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+  sawGain.gain.setValueAtTime(0.45, startTime);
+  triGain.gain.setValueAtTime(0.65, startTime);
 
-  harmonicGain.gain.setValueAtTime(0.0001, startTime);
-  harmonicGain.gain.exponentialRampToValueAtTime(gainPeak * 0.24, startTime + 0.01);
-  harmonicGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.65);
+  noteGain.gain.setValueAtTime(0.0001, startTime);
+  noteGain.gain.exponentialRampToValueAtTime(gainPeak, startTime + 0.015);
+  noteGain.gain.exponentialRampToValueAtTime(gainPeak * 0.65, startTime + Math.min(0.09, duration * 0.4));
+  noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
-  oscMain.connect(gainNode);
-  oscHarmonic.connect(harmonicGain);
-  harmonicGain.connect(gainNode);
-  gainNode.connect(ctx.destination);
+  oscSaw.connect(sawGain);
+  oscTri.connect(triGain);
+  sawGain.connect(noteGain);
+  triGain.connect(noteGain);
+  noteGain.connect(dest);
 
-  oscMain.start(startTime);
-  oscHarmonic.start(startTime);
-  oscMain.stop(startTime + duration + 0.03);
-  oscHarmonic.stop(startTime + duration + 0.03);
+  oscSaw.start(startTime);
+  oscTri.start(startTime);
+  oscSaw.stop(startTime + duration + 0.02);
+  oscTri.stop(startTime + duration + 0.02);
 }
 
 /**
- * Sleek ~1.9-second brand-style sonic logo (cinematic sub-bass pulse + crystalline filtered brand chord)
+ * 1. Mission Start Sound (Commando HUD):
+ * Short, deep 3-note rising tactical synth power-up (~0.4s total)
+ * 130Hz warm bass pulse layered with crisp triangle waves: C4 (261Hz) -> G4 (392Hz) -> C5 (523Hz)
  */
 export function playStartupJingle(options?: { onlyIfRunning?: boolean }): boolean {
   return runWithAudio((ctx) => {
-    const now = ctx.currentTime + 0.015;
+    const now = ctx.currentTime + 0.008;
 
-    // 1. Clean modern brand sub-bass impact (smooth pitch settle: 110Hz -> 73.42Hz D2)
-    const subOsc = ctx.createOscillator();
-    const subGain = ctx.createGain();
-    subOsc.type = 'sine';
-    subOsc.frequency.setValueAtTime(110, now);
-    subOsc.frequency.exponentialRampToValueAtTime(73.42, now + 0.18);
-    subGain.gain.setValueAtTime(0.0001, now);
-    subGain.gain.exponentialRampToValueAtTime(0.24, now + 0.025);
-    subGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.45);
-    subOsc.connect(subGain);
-    subGain.connect(ctx.destination);
-    subOsc.start(now);
-    subOsc.stop(now + 1.5);
+    // Warm 130Hz bass thump pulse
+    const bassOsc = ctx.createOscillator();
+    const bassGain = ctx.createGain();
+    bassOsc.type = 'sine';
+    bassOsc.frequency.setValueAtTime(130.81, now);
+    bassOsc.frequency.exponentialRampToValueAtTime(98.0, now + 0.36);
 
-    // 2. Signature two-pulse brand chime interval (A4 -> D5) into warm modern suspended chord
+    bassGain.gain.setValueAtTime(0.0001, now);
+    bassGain.gain.exponentialRampToValueAtTime(0.28, now + 0.016);
+    bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+
+    bassOsc.connect(bassGain);
+    bassGain.connect(ctx.destination);
+    bassOsc.start(now);
+    bassOsc.stop(now + 0.42);
+
+    // Warm low-pass filter to keep triangle waves crisp and punchy without harshness
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(600, now);
-    filter.frequency.exponentialRampToValueAtTime(3600, now + 0.34);
-    filter.frequency.exponentialRampToValueAtTime(1400, now + 1.85);
-    filter.Q.setValueAtTime(1.2, now);
+    filter.frequency.setValueAtTime(1600, now);
+    filter.frequency.exponentialRampToValueAtTime(2800, now + 0.28);
+    filter.Q.setValueAtTime(1.0, now);
     filter.connect(ctx.destination);
 
-    const playFilteredVoice = (
-      startOffset: number,
-      freq: number,
-      dur: number,
-      peak: number,
-      type: OscillatorType
-    ) => {
+    // Rising 3-note tactical synth power-up: C4 (261Hz) -> G4 (392Hz) -> C5 (523Hz)
+    const notes: [number, number, number, number][] = [
+      [0.0, 261.63, 0.12, 0.2],
+      [0.11, 392.0, 0.13, 0.22],
+      [0.22, 523.25, 0.19, 0.25],
+    ];
+
+    for (const [offset, freq, dur, peak] of notes) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now + startOffset);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + offset);
 
-      gain.gain.setValueAtTime(0.0001, now + startOffset);
-      gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.028);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + dur);
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(peak, now + offset + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
 
       osc.connect(gain);
       gain.connect(filter);
-      osc.start(now + startOffset);
-      osc.stop(now + startOffset + dur + 0.04);
-    };
-
-    // Lead-in brand pickup note (A4)
-    playFilteredVoice(0.0, 440.0, 0.34, 0.14, 'triangle');
-    playFilteredVoice(0.0, 880.0, 0.24, 0.05, 'sine');
-
-    // Main iconic brand chord bloom (D5 + A5 + E6 + F#5 lush modern console signature)
-    playFilteredVoice(0.16, 293.66, 1.65, 0.14, 'triangle'); // D4 anchor
-    playFilteredVoice(0.16, 587.33, 1.65, 0.16, 'sine');     // D5 core
-    playFilteredVoice(0.18, 880.0, 1.55, 0.11, 'sine');      // A5 open fifth
-    playFilteredVoice(0.22, 1174.66, 1.45, 0.075, 'sine');   // D6 glass octave
-    playFilteredVoice(0.26, 1318.51, 1.35, 0.055, 'sine');   // E6 add9 air shimmer
+      osc.start(now + offset);
+      osc.stop(now + offset + dur + 0.02);
+    }
   }, options?.onlyIfRunning ?? false);
 }
 
 /**
- * Crisp metallic tactical click for every button press
+ * 2. Tactical Button Click:
+ * Ultra-short (35ms), crisp low-mid mechanical trigger click (600Hz -> 180Hz rapid drop)
  */
 export function playClickSound(): void {
   runWithAudio((ctx) => {
-    const now = ctx.currentTime + 0.003;
+    const now = ctx.currentTime + 0.002;
+    const dur = 0.035;
 
-    // Primary crisp metallic snap
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1500, now);
+    filter.connect(ctx.destination);
+
+    const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
-    osc1.type = 'triangle';
-    osc1.frequency.setValueAtTime(1650, now);
-    osc1.frequency.exponentialRampToValueAtTime(640, now + 0.032);
-
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(3420, now);
-    osc2.frequency.exponentialRampToValueAtTime(1800, now + 0.018);
-
-    const metallicGain = ctx.createGain();
-    metallicGain.gain.setValueAtTime(0.0001, now);
-    metallicGain.gain.exponentialRampToValueAtTime(0.08, now + 0.002);
-    metallicGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(600, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + dur);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.15, now + 0.003);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.24, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
-    osc1.connect(gain);
-    osc2.connect(metallicGain);
-    metallicGain.connect(gain);
-    gain.connect(ctx.destination);
+    osc.connect(gain);
+    gain.connect(filter);
 
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + 0.048);
-    osc2.stop(now + 0.03);
+    osc.start(now);
+    osc.stop(now + dur + 0.008);
   });
 }
 
 /**
- * Crisp dual-step metallic latch for switching navigation tabs
+ * Tight mechanical trigger snap for tab switching (35ms low-mid gear equip feel, zero ringing)
  */
 export function playTabSwitchSound(): void {
   runWithAudio((ctx) => {
-    const now = ctx.currentTime + 0.004;
+    const now = ctx.currentTime + 0.002;
+    const dur = 0.035;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, now);
+    filter.connect(ctx.destination);
 
     const osc = ctx.createOscillator();
-    const overtone = ctx.createOscillator();
     const gain = ctx.createGain();
-    const overGain = ctx.createGain();
-
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(760, now);
-    osc.frequency.setValueAtTime(1140, now + 0.034);
-
-    overtone.type = 'sine';
-    overtone.frequency.setValueAtTime(2280, now + 0.034);
+    osc.frequency.setValueAtTime(600, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + dur);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.15, now + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.24, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
-    overGain.gain.setValueAtTime(0.0001, now + 0.032);
-    overGain.gain.exponentialRampToValueAtTime(0.06, now + 0.038);
-    overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+    // Subtle mechanical body thud for tab latch distinction
+    const thud = ctx.createOscillator();
+    const thudGain = ctx.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(160, now);
+    thud.frequency.exponentialRampToValueAtTime(90, now + 0.03);
+    thudGain.gain.setValueAtTime(0.0001, now);
+    thudGain.gain.exponentialRampToValueAtTime(0.14, now + 0.003);
+    thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
 
     osc.connect(gain);
-    overtone.connect(overGain);
-    overGain.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(filter);
+    thud.connect(thudGain);
+    thudGain.connect(ctx.destination);
 
     osc.start(now);
-    overtone.start(now + 0.032);
-    osc.stop(now + 0.1);
-    overtone.stop(now + 0.095);
+    thud.start(now);
+    osc.stop(now + dur + 0.008);
+    thud.stop(now + 0.038);
   });
 }
 
 /**
- * Soft tactical warning tick during the final 5 seconds of any countdown timer
+ * 3. Final 5-Second Countdown Pulse:
+ * Soft, low-pitched tactical radar thud (220Hz muted sine pulse, 80ms) once per second
  */
 export function playWarningTick(secondsLeft: number): void {
   runWithAudio((ctx) => {
-    const now = ctx.currentTime + 0.004;
-    const isFinalThree = secondsLeft <= 3;
-    const freq = isFinalThree ? 1120 : 880;
-    const peak = isFinalThree ? 0.13 : 0.095;
+    const now = ctx.currentTime + 0.003;
+    const dur = 0.08;
+    const peak = secondsLeft <= 2 ? 0.24 : 0.19;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(520, now);
+    filter.connect(ctx.destination);
 
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.88, now + 0.065);
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + dur);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(peak, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+    gain.gain.exponentialRampToValueAtTime(peak, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(filter);
 
     osc.start(now);
-    osc.stop(now + 0.085);
+    osc.stop(now + dur + 0.012);
   });
 }
 
@@ -293,32 +289,121 @@ export type ChimeVariant = 'transition' | 'warning' | 'complete' | 'word';
 
 export function playChime(variant: ChimeVariant = 'transition'): void {
   runWithAudio((ctx) => {
-    const now = ctx.currentTime + 0.01;
+    const now = ctx.currentTime + 0.008;
 
     switch (variant) {
-      case 'word':
-        // Crisp short single chime for 15-second WAT transitions
-        playSynthTone(ctx, now, 987.77, 0.34, 0.24);
+      case 'word': {
+        // Crisp low-mid tactical HUD blip for 15-second WAT word transitions (zero shrillness)
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1100, now);
+        filter.connect(ctx.destination);
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(392.0, now);
+        osc.frequency.exponentialRampToValueAtTime(329.63, now + 0.09);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.2, now + 0.007);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start(now);
+        osc.stop(now + 0.13);
         break;
-      case 'transition':
-        // Clear two-tone brass bell for TAT / battery stage transitions
-        playSynthTone(ctx, now, 880, 0.42, 0.26);
-        playSynthTone(ctx, now + 0.13, 1174.66, 0.6, 0.24);
+      }
+
+      case 'transition': {
+        // Punchy 2-step warm tactical synth cue for TAT / battery / Lecturette stage transitions
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1800, now);
+        filter.connect(ctx.destination);
+
+        const notes: [number, number, number, number][] = [
+          [0.0, 261.63, 0.11, 0.2],
+          [0.1, 392.0, 0.18, 0.22],
+        ];
+        for (const [offset, freq, dur, peak] of notes) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + offset);
+          gain.gain.setValueAtTime(0.0001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(peak, now + offset + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+          osc.connect(gain);
+          gain.connect(filter);
+          osc.start(now + offset);
+          osc.stop(now + offset + dur + 0.02);
+        }
         break;
-      case 'warning':
-        // Distinct double alert for Lecturette 30 seconds remaining
-        playSynthTone(ctx, now, 783.99, 0.3, 0.28);
-        playSynthTone(ctx, now + 0.2, 1046.5, 0.42, 0.28);
+      }
+
+      case 'warning': {
+        // Calm double low-mid tactical radar pulse for Lecturette 30 seconds remaining
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(750, now);
+        filter.connect(ctx.destination);
+
+        const pulses: [number, number][] = [
+          [0.0, 220.0],
+          [0.14, 293.66],
+        ];
+        for (const [offset, freq] of pulses) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + offset);
+          gain.gain.setValueAtTime(0.0001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + offset + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.1);
+          osc.connect(gain);
+          gain.connect(filter);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.12);
+        }
         break;
-      case 'complete':
-        // Triumphant BOOYAH! victory chime on session completion
-        playSynthTone(ctx, now, 523.25, 0.26, 0.22, 'triangle', 'sine');       // C5
-        playSynthTone(ctx, now + 0.11, 659.25, 0.28, 0.23, 'triangle', 'sine'); // E5
-        playSynthTone(ctx, now + 0.22, 783.99, 0.32, 0.24, 'triangle', 'sine'); // G5
-        playSynthTone(ctx, now + 0.34, 1046.5, 1.05, 0.28, 'triangle', 'sine'); // C6
-        playSynthTone(ctx, now + 0.34, 1318.51, 0.95, 0.15, 'sine', 'triangle'); // E6 shimmer
-        playSynthTone(ctx, now + 0.34, 1567.98, 0.95, 0.1, 'sine', 'triangle'); // G6 crest
+      }
+
+      case 'complete': {
+        // 4. Victory Fanfare ("BOOYAH!", ~0.7s total):
+        // Fast, triumphant 4-note brassy synth progression: C5 (523Hz) -> E5 (659Hz) -> G5 (784Hz) -> C6 (1046Hz)
+        const brassFilter = ctx.createBiquadFilter();
+        brassFilter.type = 'lowpass';
+        brassFilter.frequency.setValueAtTime(1400, now);
+        brassFilter.frequency.exponentialRampToValueAtTime(3000, now + 0.32);
+        brassFilter.frequency.exponentialRampToValueAtTime(1600, now + 0.72);
+        brassFilter.Q.setValueAtTime(0.9, now);
+        brassFilter.connect(ctx.destination);
+
+        // Warm sub-anchor under the victory hit
+        const sub = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(261.63, now + 0.27); // C4 warm sustain
+        subGain.gain.setValueAtTime(0.0001, now + 0.27);
+        subGain.gain.exponentialRampToValueAtTime(0.18, now + 0.3);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+        sub.connect(subGain);
+        subGain.connect(ctx.destination);
+        sub.start(now + 0.27);
+        sub.stop(now + 0.74);
+
+        // 4-note rising brassy progression
+        playBrassyNote(ctx, brassFilter, now + 0.0, 523.25, 0.13, 0.19);   // C5
+        playBrassyNote(ctx, brassFilter, now + 0.09, 659.25, 0.13, 0.2);   // E5
+        playBrassyNote(ctx, brassFilter, now + 0.18, 783.99, 0.14, 0.21);  // G5
+        playBrassyNote(ctx, brassFilter, now + 0.27, 1046.5, 0.44, 0.24);  // C6 lead sustain
+        // Warm chord sustain underneath final C6
+        playBrassyNote(ctx, brassFilter, now + 0.27, 523.25, 0.42, 0.11);  // C5 chord body
+        playBrassyNote(ctx, brassFilter, now + 0.27, 783.99, 0.42, 0.1);   // G5 fifth body
         break;
+      }
     }
   });
 }
